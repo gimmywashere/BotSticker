@@ -1,0 +1,36 @@
+BOTSTICKERS USAGE
+
+COMMANDS
+
+#s                         Convert a photo or video to a sticker
+#s "text"                  Add text to a sticker
+#s <link> [full]           Create a sticker from TikTok, Facebook, or X
+#s+a                       Create a video sticker with audio
+#toimg                     Convert a sticker to an image
+#tomp4                     Convert an animated sticker to MP4
+#crop [bars|blur]          Crop a video to 1:1
+#s-name "pack" "author"    Rename a sticker pack
+
+OWNER COMMANDS
+
+#groups on / off           Enable or disable groups
+#private on / off          Enable or disable private chats
+#listgroups                List groups
+#allow <number>            Allow a group
+#remove <number>           Remove an allowed group
+
+STARTING THE BOT
+
+Termux/Linux:
+  cd ~/botstickers && bash start.sh
+
+Windows:
+  Open iniciar.bat
+
+STOPPING THE BOT
+
+Press Ctrl+C.
+
+FIRST START
+
+Choose QR or pairing-code authentication, enter the bot WhatsApp number, and enter the owner number. The owner number can be left blank when prompted.

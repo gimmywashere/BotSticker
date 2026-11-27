@@ -1,0 +1,37 @@
+IS THIS BOT SAFE?
+
+The project is source code and does not require a password or payment information.
+
+WHAT IT DOES
+
+- Links to WhatsApp as a linked device, like WhatsApp Web.
+- Responds only to recognized commands.
+- Owner commands work only for configured owner numbers.
+- Converts images and videos into stickers.
+- Deletes only temporary conversion files.
+
+WHAT IT DOES NOT DO
+
+- It does not send messages or data to third-party servers.
+- It does not read contacts or arbitrary phone files.
+- It does not request passwords or payment details.
+
+CONNECTIONS
+
+- Installs dependencies through the package manager and npm.
+- Checks GitHub for WhatsApp Web and bot updates.
+- Downloads supported videos through yt-dlp.
+- Accepts links from TikTok, Facebook, and X only.
+
+DATA STORAGE
+
+The WhatsApp session is stored in `baileys_auth_info`. The owner number is stored in `config/owners.json`. Access settings are stored in `config/settings.json`.
+
+Never share `baileys_auth_info` or `config/owners.json`. Anyone with those files may gain access to the session or owner controls.
+
+RISKS
+
+- WhatsApp does not officially support bots on normal accounts. Accounts may be restricted or blocked.
+- Use a secondary number if the bot will receive many requests.
+- Sending many commands or publishing the bot number can look like spam.
+- Keep the owner number accurate and private.
