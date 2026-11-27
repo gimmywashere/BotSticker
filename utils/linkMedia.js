@@ -1,7 +1,7 @@
 'use strict';
 
 // Downloads the video/image from a link (TikTok, Facebook, X)
-// with yt-dlp and calculate cropping so the sticker stays centered.
+// with yt-dlp and calculates the crop so the sticker stays centered.
 
 const { execFile } = require('child_process');
 const { existsSync } = require('fs');
@@ -15,8 +15,8 @@ const MAX_DOWNLOAD = '50M';
 const MAX_LINK_SECONDS = 120;
 const DOWNLOAD_TIMEOUT_MS = 90 * 1000;
 const CROPDETECT_TIMEOUT_MS = 30 * 1000;
-const BORDER_MIN_PX = 8; // smaller than this does not count as a border
-const TOP_BIAS = 0.2; // 0 = top aligned, 0.5 = exact center
+const BORDER_MIN_PX = 8; // less than this does not count as a border
+const TOP_BIAS = 0.2; // 0 = pegado arriba, 0.5 = centro exacto
 const ALLOWED_HOSTS = [
   'tiktok.com',
   'facebook.com', 'fb.com', 'fb.watch',
@@ -24,14 +24,14 @@ const ALLOWED_HOSTS = [
 ];
 const SITES_TEXT = 'TikTok, Facebook, or X';
 const IMAGE_EXTS = new Set(['jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp']);
-const MISSING_MSG = 'yt-dlp is not installed, so I cannot download links yet.';
+const MISSING_MSG = 'yt-dlp is missing; I cannot download links yet.';
 let ytDlpMissing = false;
 
 function isYtDlpMissing() {
   return ytDlpMissing;
 }
 
-/** yt-dlp path: YTDLP_PATH, the project's bin/yt-dlp, or the system executable. */
+/** yt-dlp path: YTDLP_PATH, the project bin/yt-dlp, or the system executable. */
 function ytDlpPath() {
   if (process.env.YTDLP_PATH) return process.env.YTDLP_PATH;
   const local = path.join(__dirname, '..', 'bin', 'yt-dlp');
@@ -52,20 +52,20 @@ function isAllowedLink(url) {
   return ALLOWED_HOSTS.some((d) => host === d || host.endsWith(`.${d}`));
 }
 
-/** First HTTP(S) link in the text, or null. */
+/** Primer link http(s) del texto, o null. */
 function findLink(text) {
   const m = String(text || '').match(URL_RE);
   return m ? m[0] : null;
 }
 
 /**
- * Removes the link and the word "full" from the message.
- * @returns {{ body: string, full: boolean }} clean body (still starts with the command) and whether the full video was requested
+ * Removes the link and the words "full" or "completo" from the message.
+ * @returns {{ body: string, full: boolean }} cleaned body (still starts with the command) and whether the full video was requested
  */
 function parseLinkBody(text) {
   const noLink = String(text || '').replace(URL_RE, ' ');
-  const full = /(^|\s)full(\s|$)/i.test(noLink);
-  const body = noLink.replace(/(^|\s)full(?=\s|$)/gi, ' ').replace(/\s+/g, ' ').trim();
+  const full = /(^|\s)(full|completo)(\s|$)/i.test(noLink);
+  const body = noLink.replace(/(^|\s)(full|completo)(?=\s|$)/gi, ' ').replace(/\s+/g, ' ').trim();
   return { body, full };
 }
 
@@ -92,8 +92,8 @@ function downloadError(err) {
   else if (err.killed) e.userMsg = 'The link took too long to download. Try another one.';
   else if (msg.includes('max-filesize') || msg.includes('larger than max')) e.userMsg = 'That video is larger than 50MB.';
   else if (msg.includes('private') || msg.includes('login') || msg.includes('cookies')) e.userMsg = 'That video is private or requires login.';
-  else if (msg.includes('unsupported url')) e.userMsg = `I do not recognize that link. Try ${SITES_TEXT}.`;
-  else e.userMsg = 'Could not download that link. Check that it is public and try again.';
+  else if (msg.includes('unsupported url')) e.userMsg = `I cannot recognize that link. Try ${SITES_TEXT}.`;
+  else e.userMsg = 'I could not download that link. Make sure it is public and try again.';
   return e;
 }
 
@@ -129,15 +129,15 @@ async function downloadLink(url) {
     throw Object.assign(new Error('yt-dlp did not download the file (larger than --max-filesize)'), { userMsg: 'That video is larger than 50MB.' });
   }
   if (!existsSync(file)) {
-    throw Object.assign(new Error('yt-dlp left no file'), { userMsg: 'Could not download that link.' });
+    throw Object.assign(new Error('yt-dlp left no file'), { userMsg: 'I could not download that link.' });
   }
   const ext = path.extname(file).slice(1).toLowerCase();
   return { file, isVideo: !IMAGE_EXTS.has(ext) };
 }
 
 /**
- * Detects black borders/bars with cropdetect over the first few seconds.
- * @returns {Promise<string|null>} "crop=w:h:x:y" filter or null if no borders exist
+ * Detects black borders/bars with cropdetect during the first seconds.
+ * @returns {Promise<string|null>} filter "crop=w:h:x:y" or null if there are no borders
  */
 async function detectBorders(file) {
   try {
@@ -147,7 +147,7 @@ async function detectBorders(file) {
     const all = [...stderr.matchAll(/crop=(\d+):(\d+):(\d+):(\d+)/g)];
     if (!all.length) return null;
     const [, w, h, x, y] = all[all.length - 1].map(Number);
-    if (w < 32 || h < 32) return null; // almost entirely black: better not to crop
+    if (w < 32 || h < 32) return null; // nearly all-black video: better not to crop
     const src = stderr.match(/Video:.*?(\d{2,5})x(\d{2,5})/);
     if (src && Number(src[1]) - w <= BORDER_MIN_PX && Number(src[2]) - h <= BORDER_MIN_PX) return null; // no real borders
     return `crop=${w}:${h}:${x}:${y}`;
@@ -157,9 +157,9 @@ async function detectBorders(file) {
 }
 
 /**
- * Filter applied before sticker scaling: removes borders and, unless "full" is requested,
- * crops a square. Horizontal videos stay centered; vertical videos use an upward bias
- * (TOP_BIAS) because faces usually appear there.
+ * Pre-filter before sticker scaling: removes borders and, unless "full" is requested,
+ * crops a square. Horizontal videos stay centered; vertical videos are shifted
+ * toward the top (TOP_BIAS) because faces are usually there.
  */
 async function buildLinkFilter(file, full) {
   const parts = [];

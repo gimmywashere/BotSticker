@@ -4,6 +4,8 @@ const { getMessageContent } = require('../utils/common');
 const logger = require('../utils/logger');
 const zlib = require('zlib');
 
+const HANGUL_FILLER = '\u3164';
+
 const CRC_TABLE = (() => {
   const t = new Uint32Array(256);
   for (let i = 0; i < 256; i++) {
@@ -27,7 +29,7 @@ function modifyWasMetadata(originalBuf, newName, newPublisher) {
   for (let i = buf.length - 22; i >= 0; i--) {
     if (buf.readUInt32LE(i) === 0x06054b50) { eocdOffset = i; break; }
   }
-  if (eocdOffset < 0) throw new Error('EOCD not found — not a valid ZIP');
+  if (eocdOffset < 0) throw new Error('Central directory end record not found — invalid ZIP');
 
   const cdOffset = buf.readUInt32LE(eocdOffset + 16);
   const cdSize   = buf.readUInt32LE(eocdOffset + 12);
@@ -36,7 +38,7 @@ function modifyWasMetadata(originalBuf, newName, newPublisher) {
   const cdEntries = [];
   let cdPos = cdOffset;
   for (let i = 0; i < cdCount; i++) {
-    if (buf.readUInt32LE(cdPos) !== 0x02014b50) throw new Error('Invalid CD entry at ' + cdPos);
+    if (buf.readUInt32LE(cdPos) !== 0x02014b50) throw new Error('Invalid central directory entry at ' + cdPos);
     const fnLen      = buf.readUInt16LE(cdPos + 28);
     const extraLen   = buf.readUInt16LE(cdPos + 30);
     const commentLen = buf.readUInt16LE(cdPos + 32);
@@ -55,7 +57,7 @@ function modifyWasMetadata(originalBuf, newName, newPublisher) {
   }
 
   const target = cdEntries.find(e => e.filename.includes('overridden_metadata'));
-  if (!target) throw new Error('overridden_metadata not found in ZIP');
+  if (!target) throw new Error('Replaced metadata not found in ZIP');
 
   const lhOffset   = target.localOffset;
   const lhFlags    = buf.readUInt16LE(lhOffset + 6);
@@ -151,16 +153,15 @@ const handler = async (message, sock, reply) => {
 
   const stickerMsg = resolveQuotedSticker(message);
   if (!stickerMsg) {
-    return reply('Reply to a sticker with:\n#s-name "pack" "author"');
+    return reply('Reply to a sticker with:\n#s-name');
   }
 
-  const match = body.match(/^#s-name\s+[“"]([^“”"]+)[”"]\s+[“"]([^“”"]+)[”"]/i);
-  if (!match) {
-    return reply('Usage: #s-name "pack" "author"\nExample: #s-name "my stickers" "my name"');
+  if (!/^#s-name(?:\s|$)/i.test(body)) {
+    return reply('Usage: reply to a sticker with *#s-name*');
   }
 
-  const newName      = match[1];
-  const newPublisher = match[2];
+  const newName = HANGUL_FILLER;
+  const newPublisher = HANGUL_FILLER;
 
   try {
     const { buf, meta: origMeta } = await downloadSticker(stickerMsg);
@@ -184,7 +185,7 @@ const handler = async (message, sock, reply) => {
       resultBuf    = await img.save(null);
       sendMimetype = 'image/webp';
     } else {
-      return reply('Sticker format not recognized.');
+      return reply('Unrecognized sticker format.');
     }
 
     const height     = origMeta?.height || 512;

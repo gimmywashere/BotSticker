@@ -25,8 +25,9 @@ const TARGET_STATIC = 280 * 1024;
 const WAVEFORM_BARS = 32;
 const FONT_SIZE = 48;
 const MAX_CHARS_PER_LINE = 13;
-const PACK_NAME = 'OPglobalBOT';
-const DEFAULT_PUBLISHER = 'ᴏɴᴇ ᴘɪᴇᴄᴇ ɢʟᴏʙᴀʟ ʙᴏᴛ';
+const HANGUL_FILLER = '\u3164';
+const PACK_NAME = HANGUL_FILLER;
+const DEFAULT_PUBLISHER = HANGUL_FILLER;
 
 const IMAGE_EXT = {
   'image/jpeg': 'jpg', 'image/jpg': 'jpg', 'image/png': 'png',
@@ -183,7 +184,7 @@ async function convertToWebP(input, isVideo, overlayText, canShorten, preFilter 
         if (result.length < best.length) best = result;
       }
     }
-    logger.warn(`Sticker remained at ${(best.length / 1024).toFixed(0)}KB after maximum compression`);
+    logger.warn(`Sticker reached ${(best.length / 1024).toFixed(0)}KB after maximum compression`);
     return best;
   } finally {
     await fs.unlink(output).catch(() => {});
@@ -249,12 +250,12 @@ async function extractAudio(input, seconds) {
   }
 }
 
-async function addExifMetadata(webpBuffer, creatorName) {
+async function addExifMetadata(webpBuffer) {
   try {
     const json = Buffer.from(JSON.stringify({
       'sticker-pack-id': crypto.randomBytes(32).toString('hex'),
       'sticker-pack-name': PACK_NAME,
-      'sticker-pack-publisher': creatorName ? ` ${creatorName}` : DEFAULT_PUBLISHER,
+      'sticker-pack-publisher': DEFAULT_PUBLISHER,
       emojis: ['🎭'],
     }), 'utf8');
     const exif = Buffer.concat([EXIF_HEADER, json]);
@@ -278,20 +279,20 @@ function getErrorMessage(error) {
   return 'Error processing the sticker.';
 }
 
-async function makeAndSendSticker({ sock, message, reply, input, isVideo, overlayText, withSound, creatorName, seconds, preFilter }) {
+async function makeAndSendSticker({ sock, message, reply, input, isVideo, overlayText, withSound, seconds, preFilter }) {
   const jid = message.key.remoteJid;
   const audioJob = withSound ? extractAudio(input, seconds) : null;
   const webpBuffer = await convertToWebP(
     input, isVideo, overlayText, !withSound, preFilter,
   ).finally(() => audioJob);
   const sound = await audioJob;
-  const sticker = await addExifMetadata(webpBuffer, creatorName);
+  const sticker = await addExifMetadata(webpBuffer);
 
   if (sound) {
     await sendSoundSticker(sock, jid, { sticker, ...sound }, { quoted: message });
     return sendReaction(sock, message, '✅');
   }
-  if (withSound) await reply('The video has no audio, so it will be sent as a normal sticker.');
+  if (withSound) await reply('The video has no audio; sending it as a normal sticker.');
 
   await Promise.all([
     sock.sendMessage(jid, { sticker, secureMetaServiceLabel: true }, { quoted: message }),
@@ -299,8 +300,8 @@ async function makeAndSendSticker({ sock, message, reply, input, isVideo, overla
   ]);
 }
 
-/** #s <link> [full] ["text"]: downloads the linked video and makes it a centered sticker. */
-async function stickerFromLink({ message, sock, reply, fail, link, body, withSound, creatorName }) {
+/** #s <link> [full] ["text"]: download the linked video and make it a centered sticker. */
+async function stickerFromLink({ message, sock, reply, fail, link, body, withSound }) {
   const sender = message.key.participant || message.key.remoteJid;
   if (isYtDlpMissing()) {
     if (toldMissing.has(sender)) return sendReaction(sock, message, '❌');
@@ -320,7 +321,7 @@ async function stickerFromLink({ message, sock, reply, fail, link, body, withSou
     const preFilter = await buildLinkFilter(input, full);
     await makeAndSendSticker({
       sock, message, reply, input, isVideo: downloaded.isVideo,
-      overlayText: parseOverlayText(cleanBody), withSound, creatorName, preFilter,
+      overlayText: parseOverlayText(cleanBody), withSound, preFilter,
     });
   } catch (error) {
     if (error instanceof FfmpegBusyError) return sendReaction(sock, message, '🕐');
@@ -339,9 +340,6 @@ const handler = async (message, sock, reply) => {
   const jid = message.key.remoteJid;
   const body = getMessageContent(message);
   const withSound = body.split(/\s+/, 1)[0].toLowerCase() === '#s+a';
-  const senderId = (message.key.participant || jid).replace(/:\d+@/, '@');
-  const creatorName = message.pushName || senderId.split('@')[0];
-
   const fail = async (text) => {
     await sendReaction(sock, message, '❌');
     return reply(text);
@@ -349,7 +347,7 @@ const handler = async (message, sock, reply) => {
 
   const media = getMedia(message);
   const link = !media || media.invalid ? findLink(body) : null;
-  if (link) return stickerFromLink({ message, sock, reply, fail, link, body, withSound, creatorName });
+  if (link) return stickerFromLink({ message, sock, reply, fail, link, body, withSound });
   if (!media) {
     return fail(withSound
       ? 'Reply to a video with "#s+a", or send "#s+a <link>".'
@@ -374,7 +372,7 @@ const handler = async (message, sock, reply) => {
 
     await makeAndSendSticker({
       sock, message, reply, input, isVideo: media.isVideo, overlayText: parseOverlayText(body),
-      withSound, creatorName, seconds: media.content.seconds,
+      withSound, seconds: media.content.seconds,
     });
   } catch (error) {
     if (error instanceof FfmpegBusyError) return sendReaction(sock, message, '🕐');

@@ -9,7 +9,7 @@ const GROUP_MAX       = 25;
 const STICKER_WINDOW_MS = 60 * 60 * 1000;
 const STICKER_MAX       = 10;
 
-const HEAVY_COMMANDS = new Set(['#s+a', '#tomp4', '#stickertovideo', '#s2mp4', '#crop', '#recortar', '#1:1', '#1x1', '#square']);
+const HEAVY_COMMANDS = new Set(['#s+a', '#tomp4', '#stickertovideo', '#s2mp4', '#recortar', '#1:1', '#1x1', '#square']);
 
 const STICKER_COMMANDS = new Set(['#s', '#sticker', '#stiker', '#s+a']);
 
@@ -86,10 +86,10 @@ function checkRateLimit(userId, { chatId, isGroup = false, heavy = false, sticke
 function rateLimitMessage({ reason, remaining }) {
   if (reason === 'sticker') return `You reached the limit of ${STICKER_MAX} stickers per hour. You can make more in ${Math.ceil(remaining / 60)} min.`;
   if (reason === 'group') return `The bot is receiving too many commands in this group. Wait ${remaining}s.`;
-  if (reason === 'heavy') return `You can use ${HEAVY_MAX} conversions per minute. Wait ${remaining}s.`;
+  if (reason === 'heavy') return `You can only use ${HEAVY_MAX} conversions per minute. Wait ${remaining}s.`;
   if (reason === 'heavyCooldown') return `Wait ${remaining}s before another conversion.`;
   if (reason === 'cooldown') return `Wait ${remaining}s between commands.`;
-  return `You're going too fast. Wait ${remaining}s.`;
+  return `You are going too fast. Wait ${remaining}s.`;
 }
 
 module.exports = { checkRateLimit, rateLimitMessage, HEAVY_COMMANDS, STICKER_COMMANDS };

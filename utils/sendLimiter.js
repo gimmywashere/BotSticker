@@ -47,7 +47,7 @@ function schedule(kind, fn) {
   return new Promise((resolve, reject) => {
     lane.queue.push({ fn, resolve, reject });
     if (lane.queue.length % 10 === 0) {
-      logger.info(`[sendLimiter] ${lane.queue.length} sends waiting (${kind === 'sticker' ? 'stickers' : 'messages'}).`);
+      logger.info(`[sendLimiter] ${lane.queue.length} sends queued (${kind === 'sticker' ? 'stickers' : 'messages'}).`);
     }
     pump(lane);
   });

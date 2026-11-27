@@ -15,8 +15,8 @@ const hasPriority = () => priority.getStore() === true;
 
 class FfmpegBusyError extends Error {
   constructor() {
-    super('FFmpeg queue is full');
-    this.userMsg = 'The bot is processing too many files right now. Try again in a moment.';
+    super('ffmpeg queue full');
+    this.userMsg = 'The bot is processing too many files right now. Try again shortly.';
   }
 }
 

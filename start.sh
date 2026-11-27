@@ -12,7 +12,7 @@ if [ "$IS_TERMUX" = 1 ] && case "$HERE" in /storage/*|/sdcard/*|/mnt/*) true;; *
     exit 1
   fi
   mkdir -p "$DEST" && cp -r . "$DEST"/ && rm -rf "$DEST/node_modules" || { echo "Could not move the folder."; exit 1; }
-  echo "The folder was moved to $DEST"
+  echo "The folder moved to $DEST"
   exec bash "$DEST/start.sh"
 fi
 
@@ -26,29 +26,29 @@ if [ "$IS_TERMUX" = 1 ]; then
     pkg update -y && pkg upgrade -y && pkg install -y $NEED || { echo "Could not install:$NEED"; exit 1; }
   fi
 else
-  command -v node >/dev/null || { echo "Node.js 20 or newer is required."; exit 1; }
+  command -v node >/dev/null || { echo "Node.js 20 or newer is missing."; exit 1; }
   command -v ffmpeg >/dev/null || { echo "ffmpeg is missing."; exit 1; }
 fi
 
 if ! node -v >/dev/null 2>&1; then
-  echo "Node.js is installed but cannot start."
+  echo "Node.js is installed but it cannot start."
   if [ "$IS_TERMUX" = 1 ]; then
     echo "Run: pkg update && pkg upgrade -y"
-    echo "Then reopen the bot with: bash start.sh"
+    echo "Then open the bot again with: bash start.sh"
   fi
   exit 1
 fi
 
 if ! ffmpeg -version >/dev/null 2>&1; then
-  echo "ffmpeg is installed but cannot start."
-  [ "$IS_TERMUX" = 1 ] && echo "Ejecuta: pkg update && pkg upgrade -y"
+  echo "ffmpeg is installed but it cannot start."
+  [ "$IS_TERMUX" = 1 ] && echo "Run: pkg update && pkg upgrade -y"
   exit 1
 fi
 
 check_update() {
   [ -n "$BOT_NO_UPDATE_CHECK" ] && return
   [ -d .git ] && command -v git >/dev/null && [ -t 0 ] || return
-  echo "Buscando actualizaciones..."
+  echo "Checking for updates..."
   if command -v timeout >/dev/null; then
     timeout 20 git fetch -q origin 2>/dev/null || { echo "Could not check for updates."; return; }
   else
@@ -62,22 +62,22 @@ check_update() {
     return
   fi
   echo ""
-  echo "There is a bot update ($behind commits):"
+  echo "There is a bot update ($behind changes):"
   git log --format='  - %s' -n 10 "HEAD..$upstream"
   while true; do
-    printf "Do you want to update now? Enter yes or no: "
+    printf "Do you want to update now? Type yes or no and press Enter: "
     read -r answer || answer=no
     case "$answer" in
       y|Y|yes|Yes|YES) break ;;
       n|N|no|No|NO)
-        echo "No update performed. You will be asked again next time you start the bot."
+        echo "Not updated. I will ask again the next time you start the bot."
         return ;;
-      *) echo "Enter yes or no." ;;
+      *) echo "Type yes or no." ;;
     esac
   done
   old_head=$(git rev-parse HEAD)
   if ! git pull --ff-only -q; then
-    echo "Could not update. If you changed bot files, save a copy or reinstall it."
+    echo "Could not update. If you changed bot files, save a copy and delete them, or reinstall the bot."
     return
   fi
   if ! git diff --quiet "$old_head" HEAD -- package.json package-lock.json; then
@@ -92,12 +92,12 @@ check_update
 NODE_MAJOR=$(node -p 'process.versions.node.split(".")[0]')
 if [ "$NODE_MAJOR" -lt 20 ]; then
   echo "Node.js 20 or newer is required."
-  [ "$IS_TERMUX" = 1 ] && echo "Usa: pkg upgrade -y nodejs-lts"
+  [ "$IS_TERMUX" = 1 ] && echo "Use: pkg upgrade -y nodejs-lts"
   exit 1
 fi
 
 if ! ffmpeg -hide_banner -encoders 2>/dev/null | grep -q libwebp; then
-  echo "ffmpeg does not have libwebp support; stickers will not work."
+  echo "ffmpeg does not include libwebp; stickers will not work."
 fi
 
 if ! command -v yt-dlp >/dev/null && [ ! -x bin/yt-dlp ] && [ -z "$YTDLP_PATH" ]; then
@@ -126,6 +126,6 @@ export FFMPEG_MAX_CONCURRENT="${FFMPEG_MAX_CONCURRENT:-3}"
 
 while true; do
   node index.js
-  echo "The bot stopped. Restarting in 5 s (Ctrl+C to exit)."
+  echo "The bot closed. Restarting in 5 s (Ctrl+C to exit)."
   sleep 5
 done

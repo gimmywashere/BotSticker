@@ -44,7 +44,7 @@ function confirmWithEnter(rl) {
     };
     rl.on('line', onLine);
     rl.on('SIGINT', onCancel);
-    rl.setPrompt('Press Enter to confirm or Ctrl + C to enter it again. ');
+    rl.setPrompt('Press Enter to confirm or Ctrl + C to type it again. ');
     rl.prompt();
   });
 }
@@ -57,23 +57,23 @@ function askPairingNumber() {
   const askMode = async () => {
     console.log('\nHow do you want to link the bot?');
     console.log('1. With a code');
-    console.log('2. With QR');
+    console.log('2. With a QR');
     const mode = await question('Enter 1 or 2: ');
     if (mode === '1' || mode === '2') return mode;
     console.log('Invalid option.');
     return askMode();
   };
   const askNumber = async () => {
-    console.log('\nEnter the bot WhatsApp number without spaces and with the country code.');
+    console.log('\nEnter the bot WhatsApp number together, without spaces, including the country code.');
     console.log('Example: 50212345678 or +50212345678.');
     const num = (await question('Number: ')).replace(/\D/g, '');
     if (num.length >= 8 && num.length <= 15) return confirmNumber(num);
-    console.log('Invalid number. Enter it without spaces and with the country code, for example 50212345678 or +50212345678.');
+    console.log('Invalid number. Enter it together with the country code, for example 50212345678 or +50212345678.');
     return askNumber();
   };
   const confirmNumber = async (num) => {
     console.log(`\nAre you sure +${num} is the number you want to link?`);
-    console.log('If it is incorrect, the code will not work and you will need to close the bot and start again.');
+    console.log('If it is wrong, the code will not work and you will need to close the bot and start again.');
     return (await confirmWithEnter(rl)) ? num : askNumber();
   };
   return askMode()
@@ -85,14 +85,14 @@ function askOwnerNumber() {
   if (!process.stdin.isTTY || OWNERS.length) return Promise.resolve();
   const readline = require('readline');
   const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
-  console.log('\nEnter your personal number without spaces and with the country code.');
+  console.log('\nEnter your personal number together, without spaces, including the country code.');
   console.log('Example: 50212345678 or +50212345678.');
   const ask = () => new Promise((resolve) => {
     rl.question('Owner number: ', (answer) => {
       const num = String(answer || '').replace(/\D/g, '');
       if (!num) return resolve(ask());
       if (num.length < 8 || num.length > 15) {
-        console.log('Invalid number. Enter it without spaces and with the country code, for example 50212345678 or +50212345678.');
+        console.log('Invalid number. Enter it together with the country code, for example 50212345678 or +50212345678.');
         return resolve(ask());
       }
       resolve(confirm(num));
@@ -100,14 +100,14 @@ function askOwnerNumber() {
   });
   const confirm = async (num) => {
     console.log(`\nAre you sure +${num} is your WhatsApp number?`);
-    console.log('If it is not your number, the bot will not recognize you as the owner and you will wait between commands like everyone else.');
-    console.log('The person who owns that number will be able to use the bot without limits.');
+    console.log('If it is not your number, the bot will not recognize you as the owner and you will have to wait between commands like everyone else.');
+    console.log('Also, the person who has that number will be able to use the bot without limits.');
     if (!(await confirmWithEnter(rl))) return ask();
     try {
       addOwner(num);
       console.log(`Owner saved: ${num}`);
     } catch (e) {
-      console.log(`Could not save the owner: ${e.message}`);
+      console.log(`Could not save owner: ${e.message}`);
     }
   };
   return ask().finally(() => rl.close());
@@ -184,7 +184,7 @@ async function handleMessage(message) {
     const run = () => plugin.handler(message, sock, reply, isGroup, body);
     await (owner ? runWithPriority(run) : run());
   } catch (e) {
-    logger.error(`Error executing ${cmd}: ${e?.stack || e}`);
+    logger.error(`Error running ${cmd}: ${e?.stack || e}`);
   }
 }
 
@@ -271,8 +271,8 @@ async function connectToWhatsApp() {
             const code = (await currentSock.requestPairingCode(pairingNumber)).match(/.{1,4}/g).join('-');
             console.log(`\nPairing code: ${code}`);
             console.log('In WhatsApp: Linked devices > Link a device > Link with phone number.');
-            console.log(`If WhatsApp says the code is invalid, verify that +${pairingNumber} is entered correctly.`);
-            const startCmd = process.platform === 'win32' ? 'open iniciar.bat' : 'run: bash start.sh';
+            console.log(`If WhatsApp says the code is invalid, verify that the number +${pairingNumber} is written correctly.`);
+            const startCmd = process.platform === 'win32' ? 'abre iniciar.bat' : 'escribe: bash start.sh';
             console.log(`If it is wrong, close the bot with Ctrl+C and restart it to enter it again (${startCmd}).`);
             logger.info(`PAIRING CODE: ${code}`);
           } catch (e) {
@@ -295,7 +295,7 @@ async function connectToWhatsApp() {
         const error = lastDisconnect?.error;
         const code = error?.output?.statusCode ?? error?.data?.reason ?? error?.statusCode;
         const loggedOut = code === DisconnectReason.loggedOut;
-        logger.warn(`Connection closed. Code: ${code}. Details: ${error?.message || 'none'}.`);
+        logger.warn(`Connection closed. Code: ${code}. Details: ${error?.message || 'no details'}.`);
         if (code === 403) logger.error('Code 403: WhatsApp suspended this number.');
         if (loggedOut) {
           logger.error('Session closed by WhatsApp. Delete baileys_auth_info and link again.');
@@ -312,7 +312,7 @@ async function connectToWhatsApp() {
         reconnectAttempts = 0;
         if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
         try { fs.unlinkSync(QR_FILE); } catch {}
-        logger.info('Bot connected');
+        logger.info('Bot Connected');
         startTempCleaner();
       }
     });
@@ -326,7 +326,7 @@ async function connectToWhatsApp() {
   }
 }
 
-process.on('unhandledRejection', (r) => logger.error(`Unhandled Rejection: ${r?.stack || r}`));
-process.on('uncaughtException', (e) => logger.error(`Uncaught Exception: ${e?.stack || e}`));
+process.on('unhandledRejection', (r) => logger.error(`Unhandled rejection: ${r?.stack || r}`));
+process.on('uncaughtException', (e) => logger.error(`Uncaught exception: ${e?.stack || e}`));
 
 connectToWhatsApp();

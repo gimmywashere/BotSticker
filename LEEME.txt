@@ -1,0 +1,92 @@
+STICKER BOT FOR TERMUX
+
+What the bot does:
+  #s+a                       converts a video into a sticker with sound
+  #s                         converts a photo or video into a sticker
+                             (#sticker and #stiker also work)
+  #s "hello"                 creates a sticker with "hello" as text at the bottom
+  #toimg                     converts a sticker into an image
+  #tomp4                     converts an animated sticker into a video
+  #recortar [bars|blur]      makes a video 1:1 (crop, black bars, or
+                             blurred background)
+  #s-name                    sets the sticker name and author to ㅤ
+  #grupos on / #grupos off   (owner only) enables or disables the bot
+                             in groups
+  #privado on / #privado off (owner only) enables or disables the bot
+                             in private chats
+  #listagrupos               (owner only) displays the bot groups
+  #permitir <number>         (owner only) restricts the bot to the
+                             selected groups
+  #quitar <number>           (owner only) removes a group from the
+                             allowed list
+
+Send the photo or video with the command, or reply to a message with
+the command.
+
+
+HOW TO INSTALL
+
+1. Install Termux from F-Droid or GitHub:
+     https://f-droid.org/packages/com.termux/
+     https://github.com/termux/termux-app/releases
+   On GitHub, download the file ending in "universal.apk".
+   If you cannot, use the Play Store as a last option, although package
+   installation errors may occur:
+     https://play.google.com/store/apps/details?id=com.termux
+
+2. Copy the botstickers.zip file to the phone's Downloads folder.
+
+3. Open Termux and copy-paste this line:
+
+     pkg update -y && pkg install -y unzip && termux-setup-storage && cd ~ && unzip /sdcard/Download/botstickers.zip -d botstickers && cd botstickers && bash start.sh
+
+   termux-setup-storage asks for permission to access your files: accept.
+   The first time, start.sh downloads everything the bot needs.
+   It takes a few minutes.
+
+4. It asks how to link the bot. Enter 1 or 2:
+
+   1 = With code
+     Enter the WhatsApp number that will be used by the bot, including the
+     country code, for example: +502 1234 5678
+     An 8-character code appears.
+     On the phone using that WhatsApp account, go to:
+       Linked devices > Link a device >
+       Link with phone number
+     and enter the code.
+
+   2 = With QR
+     A QR appears in Termux. Scan it from another phone using the bot
+     WhatsApp account, in Linked devices > Link a device.
+
+5. It asks for your personal number. From that number you can create
+   stickers without limits. If you do not want this, leave it empty and
+   press Enter.
+
+Done. The bot will now respond to commands.
+
+
+HOW TO START IT AGAIN
+
+Open Termux and enter:
+
+     cd ~/botstickers && bash start.sh
+
+It does not download anything again or ask for the code again.
+
+
+THINGS YOU SHOULD KNOW
+
+- To stop the bot, press Ctrl+C in Termux.
+- If you close Termux from recent apps, the bot stops.
+- To prevent Android from stopping it automatically, go to Settings > Apps
+  > Termux > Battery and select "Unrestricted".
+- Do not use the same bot number on two phones or computers at the same time.
+- You can also use the commands from the bot number itself, for example
+  in the "Messages to myself" chat.
+- To change your personal number, edit config/owners.json.
+- If you give the bot to someone else, do not give them the
+  baileys_auth_info folder or config/owners.json. They contain your
+  WhatsApp session.
+- Before using it, read SEGURIDAD.txt. It explains what the bot does with
+  your data and the risks, especially if you make the number public.

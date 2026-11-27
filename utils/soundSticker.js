@@ -15,13 +15,13 @@ function readVarint(buf, pos) {
   let value = 0;
   let mult = 1;
   for (let i = 0; i < 10; i++) {
-    if (pos >= buf.length) throw new RangeError('varint truncado');
+    if (pos >= buf.length) throw new RangeError('truncated varint');
     const b = buf[pos++];
     value += (b & 0x7f) * mult;
     if (b < 0x80) return [value, pos];
     mult *= 128;
   }
-  throw new RangeError('varint demasiado largo');
+  throw new RangeError('varint too large');
 }
 
 function findField(buf, field) {
@@ -96,7 +96,7 @@ function installSoundStickerSupport(proto, logger) {
         if (inner[k] != null && msg[k] == null) msg[k] = inner[k];
       }
     } catch (e) {
-      logger?.warn?.(`[soundSticker] Could not read the audio sticker: ${e.message}`);
+      logger?.warn?.(`[soundSticker] Could not read the sound sticker: ${e.message}`);
     }
     return msg;
   };

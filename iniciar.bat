@@ -44,31 +44,31 @@ if "%BEHIND%"=="0" (
   goto skipupdate
 )
 echo.
-echo There is a bot update (%BEHIND% commits):
+echo There is a bot update (%BEHIND% changes):
 git --no-pager log --format="  - %%s" -n 10 HEAD..@{u} <nul
 set "TRIES=0"
 :askupdate
 set /a TRIES+=1
 if %TRIES% GTR 5 (
-  echo No update performed.
+  echo Not updated.
   goto skipupdate
 )
 set "ANSWER="
-set /p "ANSWER=Do you want to update now? Enter yes or no and press Enter: "
+set /p "ANSWER=Do you want to update now? Type yes or no and press Enter: "
 if not defined ANSWER goto askupdate
 if /i "%ANSWER:~0,1%"=="n" (
-  echo No update performed. You will be asked again next time you start the bot.
+  echo Not updated. I will ask again the next time you start the bot.
   goto skipupdate
 )
 if /i not "%ANSWER:~0,1%"=="y" (
-  echo Enter yes or no.
+  echo Type yes or no.
   goto askupdate
 )
 for /f %%h in ('git rev-parse HEAD') do set "OLDHEAD=%%h"
 (
   git pull --ff-only -q
   if errorlevel 1 (
-    echo Could not update. If you changed bot files, save a copy or reinstall the bot.
+    echo Could not update. If you changed bot files, save a copy and delete them, or download the bot again.
     goto skipupdate
   )
   git diff --quiet %OLDHEAD% HEAD -- package.json package-lock.json || call npm install --omit=dev --no-audit --no-fund
@@ -92,6 +92,6 @@ if errorlevel 1 (
 
 :loop
 node index.js
-echo The bot stopped. Restarting in 5 s. Close the window to exit.
+echo The bot closed. Restarting in 5 s. Close the window to exit.
 timeout /t 5 /nobreak >nul
 goto loop

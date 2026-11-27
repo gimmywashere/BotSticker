@@ -25,7 +25,7 @@ function enqueue(task) {
 
 const MODES = {
   recorte: { aliases: ['recorte', 'recortar', 'crop', 'corte'], label: 'cropped' },
-  barras:  { aliases: ['barras', 'bordes', 'negro', 'pad', 'bars'], label: 'with bars' },
+  barras:  { aliases: ['barras', 'bordes', 'negro', 'pad'], label: 'with bars' },
   blur:    { aliases: ['blur', 'fondo', 'difuminado', 'desenfoque'], label: 'with blurred background' },
 };
 
@@ -148,19 +148,19 @@ async function downloadToFile(media, type, filePath, maxBytes) {
 }
 
 module.exports = {
-  command: '#crop',
-  aliases: ['#1:1', '#1x1', '#square', '#recortar'],
+  command: '#recortar',
+  aliases: ['#1:1', '#1x1', '#square'],
   handler: async (message, sock, reply) => {
     const body   = getMessageContent(message);
     const chat   = message.key.remoteJid;
     const arg    = body.trim().split(/\s+/)[1];
 
     const usage =
-      `Usage: reply to a video with *#crop [mode]* to make it 1:1\n` +
-      `• *#crop* — crop the sides (default)\n` +
-      `• *#crop bars* — full video with black bars\n` +
-      `• *#crop blur* — full video with blurred background\n` +
-      `Send it as a *document* to receive it in high quality.`;
+      `Usage: reply to a video with *#recortar [mode]* to make it 1:1\n` +
+      `• *#recortar* — crop the sides (default)\n` +
+      `• *#recortar barras* — full video with black bars\n` +
+      `• *#recortar blur* — full video with a blurred background\n` +
+      `Send it as a *document* to receive high quality.`;
 
     const mode = parseMode(arg);
     if (!mode) return reply(usage);
@@ -176,7 +176,7 @@ module.exports = {
     const size = Number(source.media.fileLength) || 0;
     if (size > maxBytes) return reply(`The video is too large (max ${maxBytes / 1048576} MB).`);
 
-    if (queue.pending >= MAX_QUEUE) return reply('Too many videos are processing. Try again in a moment.');
+    if (queue.pending >= MAX_QUEUE) return reply('Too many videos are processing; try again shortly.');
 
     await sendReaction(sock, message, '⌛');
 
@@ -200,7 +200,7 @@ module.exports = {
 
       await sendReaction(sock, message, '✅');
     } catch (err) {
-      logger.error('[#crop] Error: ' + err.message);
+      logger.error('[#recortar] Error: ' + err.message);
       await sendReaction(sock, message, '❌');
       const timedOut = /timeout|SIGKILL/i.test(err.message);
       reply(err.userMsg || (timedOut ? 'The video took too long and was canceled.' : 'Error converting the video to 1:1.'));
