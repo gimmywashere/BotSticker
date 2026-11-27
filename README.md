@@ -84,10 +84,6 @@ Both files remain on your phone or PC.
 
 </details>
 
-## Deleted TikTok video tutorial
-
-https://github.com/user-attachments/assets/dbd03b35-76f3-4806-a1fa-f1958b2dbc60
-
 ## Commands
 
 | Command | What it does |
